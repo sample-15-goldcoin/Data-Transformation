@@ -1,0 +1,711 @@
+{
+ "cells": [
+  {
+   "cell_type": "code",
+   "execution_count": 46,
+   "id": "fa05a05a-542e-4a4a-a263-1912c8b548e8",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "import pandas as pd \n",
+    "import numpy as np \n",
+    "from sklearn.preprocessing import (\n",
+    "    LabelEncoder,\n",
+    "    MinMaxScaler,\n",
+    "    StandardScaler,\n",
+    "    OneHotEncoder\n",
+    ")\n",
+    "\n",
+    "from sklearn.compose import ColumnTransformer\n",
+    "from sklearn.pipeline import Pipeline"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 47,
+   "id": "ec3ca765-7699-496f-b753-4ed0f90e9e97",
+   "metadata": {},
+   "outputs": [
+    {
+     "data": {
+      "text/html": [
+       "<div>\n",
+       "<style scoped>\n",
+       "    .dataframe tbody tr th:only-of-type {\n",
+       "        vertical-align: middle;\n",
+       "    }\n",
+       "\n",
+       "    .dataframe tbody tr th {\n",
+       "        vertical-align: top;\n",
+       "    }\n",
+       "\n",
+       "    .dataframe thead th {\n",
+       "        text-align: right;\n",
+       "    }\n",
+       "</style>\n",
+       "<table border=\"1\" class=\"dataframe\">\n",
+       "  <thead>\n",
+       "    <tr style=\"text-align: right;\">\n",
+       "      <th></th>\n",
+       "      <th>Employee_ID</th>\n",
+       "      <th>Name</th>\n",
+       "      <th>Department</th>\n",
+       "      <th>Age</th>\n",
+       "      <th>Gender</th>\n",
+       "      <th>Work_Mode</th>\n",
+       "      <th>Join_Date</th>\n",
+       "      <th>Hours_Worked_Per_Week</th>\n",
+       "      <th>Projects_Completed</th>\n",
+       "      <th>Performance_Score</th>\n",
+       "      <th>Salary</th>\n",
+       "      <th>Location</th>\n",
+       "    </tr>\n",
+       "  </thead>\n",
+       "  <tbody>\n",
+       "    <tr>\n",
+       "      <th>0</th>\n",
+       "      <td>E001</td>\n",
+       "      <td>Amit Sharma</td>\n",
+       "      <td>IT</td>\n",
+       "      <td>25.0</td>\n",
+       "      <td>Male</td>\n",
+       "      <td>Remote</td>\n",
+       "      <td>15-01-2021</td>\n",
+       "      <td>40.0</td>\n",
+       "      <td>5</td>\n",
+       "      <td>4.5</td>\n",
+       "      <td>50000.0</td>\n",
+       "      <td>Pune</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>1</th>\n",
+       "      <td>E002</td>\n",
+       "      <td>Riya Patel</td>\n",
+       "      <td>HR</td>\n",
+       "      <td>30.0</td>\n",
+       "      <td>Female</td>\n",
+       "      <td>Hybrid</td>\n",
+       "      <td>15-02-2020</td>\n",
+       "      <td>38.0</td>\n",
+       "      <td>4</td>\n",
+       "      <td>4.0</td>\n",
+       "      <td>45000.0</td>\n",
+       "      <td>Mumbai</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>2</th>\n",
+       "      <td>E003</td>\n",
+       "      <td>John Mathew</td>\n",
+       "      <td>Finance</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>Male</td>\n",
+       "      <td>Onsite</td>\n",
+       "      <td>10-03-2022</td>\n",
+       "      <td>45.0</td>\n",
+       "      <td>6</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>60000.0</td>\n",
+       "      <td>Bangalore</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>3</th>\n",
+       "      <td>E004</td>\n",
+       "      <td>Sneha Joshi</td>\n",
+       "      <td>IT</td>\n",
+       "      <td>28.0</td>\n",
+       "      <td>Female</td>\n",
+       "      <td>Remote</td>\n",
+       "      <td>22-04-2021</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>5</td>\n",
+       "      <td>4.2</td>\n",
+       "      <td>52000.0</td>\n",
+       "      <td>Delhi</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>4</th>\n",
+       "      <td>E005</td>\n",
+       "      <td>Arjun Verma</td>\n",
+       "      <td>Marketing</td>\n",
+       "      <td>35.0</td>\n",
+       "      <td>Male</td>\n",
+       "      <td>Hybrid</td>\n",
+       "      <td>18-05-2020</td>\n",
+       "      <td>50.0</td>\n",
+       "      <td>7</td>\n",
+       "      <td>4.8</td>\n",
+       "      <td>NaN</td>\n",
+       "      <td>Pune</td>\n",
+       "    </tr>\n",
+       "  </tbody>\n",
+       "</table>\n",
+       "</div>"
+      ],
+      "text/plain": [
+       "  Employee_ID         Name Department   Age  Gender Work_Mode   Join_Date  \\\n",
+       "0        E001  Amit Sharma         IT  25.0    Male    Remote  15-01-2021   \n",
+       "1        E002   Riya Patel         HR  30.0  Female    Hybrid  15-02-2020   \n",
+       "2        E003  John Mathew    Finance   NaN    Male    Onsite  10-03-2022   \n",
+       "3        E004  Sneha Joshi         IT  28.0  Female    Remote  22-04-2021   \n",
+       "4        E005  Arjun Verma  Marketing  35.0    Male    Hybrid  18-05-2020   \n",
+       "\n",
+       "   Hours_Worked_Per_Week  Projects_Completed  Performance_Score   Salary  \\\n",
+       "0                   40.0                   5                4.5  50000.0   \n",
+       "1                   38.0                   4                4.0  45000.0   \n",
+       "2                   45.0                   6                NaN  60000.0   \n",
+       "3                    NaN                   5                4.2  52000.0   \n",
+       "4                   50.0                   7                4.8      NaN   \n",
+       "\n",
+       "    Location  \n",
+       "0       Pune  \n",
+       "1     Mumbai  \n",
+       "2  Bangalore  \n",
+       "3      Delhi  \n",
+       "4       Pune  "
+      ]
+     },
+     "execution_count": 47,
+     "metadata": {},
+     "output_type": "execute_result"
+    }
+   ],
+   "source": [
+    "df=pd.read_csv(\"employee_productivity_dataset.csv\")\n",
+    "df.head()"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "2a49df0c-a359-4bb2-a63d-8fc8470f7649",
+   "metadata": {},
+   "source": [
+    "Q1. Handle Missing Values (Basic Cleaning) Fill missing values using the following: Age → Median Salary → Mean Hours_Worked_Per_Week → Median Performance_Score → Mean Display the dataset after handling missing values."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 48,
+   "id": "d16f792e-9d54-4657-98ba-ca797a73209b",
+   "metadata": {},
+   "outputs": [
+    {
+     "data": {
+      "text/html": [
+       "<div>\n",
+       "<style scoped>\n",
+       "    .dataframe tbody tr th:only-of-type {\n",
+       "        vertical-align: middle;\n",
+       "    }\n",
+       "\n",
+       "    .dataframe tbody tr th {\n",
+       "        vertical-align: top;\n",
+       "    }\n",
+       "\n",
+       "    .dataframe thead th {\n",
+       "        text-align: right;\n",
+       "    }\n",
+       "</style>\n",
+       "<table border=\"1\" class=\"dataframe\">\n",
+       "  <thead>\n",
+       "    <tr style=\"text-align: right;\">\n",
+       "      <th></th>\n",
+       "      <th>Employee_ID</th>\n",
+       "      <th>Name</th>\n",
+       "      <th>Department</th>\n",
+       "      <th>Age</th>\n",
+       "      <th>Gender</th>\n",
+       "      <th>Work_Mode</th>\n",
+       "      <th>Join_Date</th>\n",
+       "      <th>Hours_Worked_Per_Week</th>\n",
+       "      <th>Projects_Completed</th>\n",
+       "      <th>Performance_Score</th>\n",
+       "      <th>Salary</th>\n",
+       "      <th>Location</th>\n",
+       "    </tr>\n",
+       "  </thead>\n",
+       "  <tbody>\n",
+       "    <tr>\n",
+       "      <th>0</th>\n",
+       "      <td>E001</td>\n",
+       "      <td>Amit Sharma</td>\n",
+       "      <td>IT</td>\n",
+       "      <td>25.0</td>\n",
+       "      <td>Male</td>\n",
+       "      <td>Remote</td>\n",
+       "      <td>15-01-2021</td>\n",
+       "      <td>40.0</td>\n",
+       "      <td>5</td>\n",
+       "      <td>4.5000</td>\n",
+       "      <td>50000.000000</td>\n",
+       "      <td>Pune</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>1</th>\n",
+       "      <td>E002</td>\n",
+       "      <td>Riya Patel</td>\n",
+       "      <td>HR</td>\n",
+       "      <td>30.0</td>\n",
+       "      <td>Female</td>\n",
+       "      <td>Hybrid</td>\n",
+       "      <td>15-02-2020</td>\n",
+       "      <td>38.0</td>\n",
+       "      <td>4</td>\n",
+       "      <td>4.0000</td>\n",
+       "      <td>45000.000000</td>\n",
+       "      <td>Mumbai</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>2</th>\n",
+       "      <td>E003</td>\n",
+       "      <td>John Mathew</td>\n",
+       "      <td>Finance</td>\n",
+       "      <td>29.0</td>\n",
+       "      <td>Male</td>\n",
+       "      <td>Onsite</td>\n",
+       "      <td>10-03-2022</td>\n",
+       "      <td>45.0</td>\n",
+       "      <td>6</td>\n",
+       "      <td>4.3125</td>\n",
+       "      <td>60000.000000</td>\n",
+       "      <td>Bangalore</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>3</th>\n",
+       "      <td>E004</td>\n",
+       "      <td>Sneha Joshi</td>\n",
+       "      <td>IT</td>\n",
+       "      <td>28.0</td>\n",
+       "      <td>Female</td>\n",
+       "      <td>Remote</td>\n",
+       "      <td>22-04-2021</td>\n",
+       "      <td>41.0</td>\n",
+       "      <td>5</td>\n",
+       "      <td>4.2000</td>\n",
+       "      <td>52000.000000</td>\n",
+       "      <td>Delhi</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>4</th>\n",
+       "      <td>E005</td>\n",
+       "      <td>Arjun Verma</td>\n",
+       "      <td>Marketing</td>\n",
+       "      <td>35.0</td>\n",
+       "      <td>Male</td>\n",
+       "      <td>Hybrid</td>\n",
+       "      <td>18-05-2020</td>\n",
+       "      <td>50.0</td>\n",
+       "      <td>7</td>\n",
+       "      <td>4.8000</td>\n",
+       "      <td>50666.666667</td>\n",
+       "      <td>Pune</td>\n",
+       "    </tr>\n",
+       "  </tbody>\n",
+       "</table>\n",
+       "</div>"
+      ],
+      "text/plain": [
+       "  Employee_ID         Name Department   Age  Gender Work_Mode   Join_Date  \\\n",
+       "0        E001  Amit Sharma         IT  25.0    Male    Remote  15-01-2021   \n",
+       "1        E002   Riya Patel         HR  30.0  Female    Hybrid  15-02-2020   \n",
+       "2        E003  John Mathew    Finance  29.0    Male    Onsite  10-03-2022   \n",
+       "3        E004  Sneha Joshi         IT  28.0  Female    Remote  22-04-2021   \n",
+       "4        E005  Arjun Verma  Marketing  35.0    Male    Hybrid  18-05-2020   \n",
+       "\n",
+       "   Hours_Worked_Per_Week  Projects_Completed  Performance_Score        Salary  \\\n",
+       "0                   40.0                   5             4.5000  50000.000000   \n",
+       "1                   38.0                   4             4.0000  45000.000000   \n",
+       "2                   45.0                   6             4.3125  60000.000000   \n",
+       "3                   41.0                   5             4.2000  52000.000000   \n",
+       "4                   50.0                   7             4.8000  50666.666667   \n",
+       "\n",
+       "    Location  \n",
+       "0       Pune  \n",
+       "1     Mumbai  \n",
+       "2  Bangalore  \n",
+       "3      Delhi  \n",
+       "4       Pune  "
+      ]
+     },
+     "execution_count": 48,
+     "metadata": {},
+     "output_type": "execute_result"
+    }
+   ],
+   "source": [
+    "df[\"Age\"] = df[\"Age\"].fillna(df[\"Age\"].median())\n",
+    "\n",
+    "df[\"Salary\"] = df[\"Salary\"].fillna(df[\"Salary\"].mean())\n",
+    "\n",
+    "df[\"Hours_Worked_Per_Week\"] = df[\"Hours_Worked_Per_Week\"].fillna(\n",
+    "    df[\"Hours_Worked_Per_Week\"].median())\n",
+    "\n",
+    "df[\"Performance_Score\"] = df[\"Performance_Score\"].fillna(\n",
+    "    df[\"Performance_Score\"].mean())\n",
+    "df.head()"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "add3a025-9bbd-4e67-a80b-c698e13708bd",
+   "metadata": {},
+   "source": [
+    "Q2. Label Encoding Convert these columns into numeric values using Label Encoding: Gender Department Show the updated columns."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 49,
+   "id": "048f8834-87ec-4f51-be0c-b4a79b112235",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "   Gender  Department\n",
+      "0       1           2\n",
+      "1       0           1\n",
+      "2       1           0\n",
+      "3       0           2\n",
+      "4       1           3\n"
+     ]
+    }
+   ],
+   "source": [
+    "from sklearn.preprocessing import LabelEncoder\n",
+    "le=LabelEncoder()\n",
+    "df[\"Gender\"]=le.fit_transform(df[\"Gender\"])\n",
+    "df[\"Department\"]=le.fit_transform(df[\"Department\"])\n",
+    "print(df[[\"Gender\",\"Department\"]].head())"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "29510def-2b8d-425a-a046-a90bb67fd4ad",
+   "metadata": {},
+   "source": [
+    "Q3. One-Hot Encoding Apply One-Hot Encoding on: Work_Mode Location Display the dataset and check how many new columns are created."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 50,
+   "id": "14a88d5d-13f5-4c00-b744-ad96c7ec4f68",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "  Employee_ID         Name  Department   Age  Gender   Join_Date  \\\n",
+      "0        E001  Amit Sharma           2  25.0       1  15-01-2021   \n",
+      "1        E002   Riya Patel           1  30.0       0  15-02-2020   \n",
+      "2        E003  John Mathew           0  29.0       1  10-03-2022   \n",
+      "3        E004  Sneha Joshi           2  28.0       0  22-04-2021   \n",
+      "4        E005  Arjun Verma           3  35.0       1  18-05-2020   \n",
+      "\n",
+      "   Hours_Worked_Per_Week  Projects_Completed  Performance_Score        Salary  \\\n",
+      "0                   40.0                   5             4.5000  50000.000000   \n",
+      "1                   38.0                   4             4.0000  45000.000000   \n",
+      "2                   45.0                   6             4.3125  60000.000000   \n",
+      "3                   41.0                   5             4.2000  52000.000000   \n",
+      "4                   50.0                   7             4.8000  50666.666667   \n",
+      "\n",
+      "   Work_Mode_Hybrid  Work_Mode_Onsite  Work_Mode_Remote  Location_Bangalore  \\\n",
+      "0             False             False              True               False   \n",
+      "1              True             False             False               False   \n",
+      "2             False              True             False                True   \n",
+      "3             False             False              True               False   \n",
+      "4              True             False             False               False   \n",
+      "\n",
+      "   Location_Delhi  Location_Mumbai  Location_Pune  \n",
+      "0           False            False           True  \n",
+      "1           False             True          False  \n",
+      "2           False            False          False  \n",
+      "3            True            False          False  \n",
+      "4           False            False           True  \n",
+      "Total_Columns: 17\n"
+     ]
+    }
+   ],
+   "source": [
+    "df=pd.get_dummies(df,columns=[\"Work_Mode\",\"Location\"])\n",
+    "print(df.head())\n",
+    "print(\"Total_Columns:\",len(df.columns))"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "395c95d2-9462-4a22-a4fc-fa31d1520d68",
+   "metadata": {},
+   "source": [
+    "Q4. Normalization (Min-Max Scaling) Normalize the following columns: Salary Hours_Worked_Per_Week Use MinMaxScaler and display results."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 51,
+   "id": "2017ee77-7c72-41e1-a6fe-eb674281af4d",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "     Salary  Hours_Worked_Per_Week\n",
+      "0  0.347826               0.285714\n",
+      "1  0.130435               0.142857\n",
+      "2  0.782609               0.642857\n",
+      "3  0.434783               0.357143\n",
+      "4  0.376812               1.000000\n"
+     ]
+    }
+   ],
+   "source": [
+    "from sklearn.preprocessing import MinMaxScaler\n",
+    "minmax=MinMaxScaler()\n",
+    "df[[\"Salary\", \"Hours_Worked_Per_Week\"]] = minmax.fit_transform(\n",
+    "    df[[\"Salary\", \"Hours_Worked_Per_Week\"]]\n",
+    ")\n",
+    "print(df[[\"Salary\", \"Hours_Worked_Per_Week\"]].head())"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "60c97bf9-071c-4720-b8c1-43b19a105cf2",
+   "metadata": {},
+   "source": [
+    "Q5. Standardization (Scaling) Apply StandardScaler on:Age Project_Completed Display the transform values"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 52,
+   "id": "61fdfd0a-3fae-420c-bd5f-193260637bb7",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "        Age  Projects_Completed\n",
+      "0 -1.172018           -0.211604\n",
+      "1  0.000000           -0.916949\n",
+      "2 -0.234404            0.493742\n",
+      "3 -0.468807           -0.211604\n",
+      "4  1.172018            1.199088\n"
+     ]
+    }
+   ],
+   "source": [
+    "scaler = StandardScaler()\n",
+    "df[['Age',\"Projects_Completed\"]] = scaler.fit_transform(\n",
+    "    df[[\"Age\",\"Projects_Completed\"]])\n",
+    "print(df[[\"Age\", \"Projects_Completed\"]].head())"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "554edb84-036b-4451-afdc-f5fa5a24aaed",
+   "metadata": {},
+   "source": [
+    "Q6. Compare Scaling Methods Apply both: MinMaxScaler StandardScaler On the Salary column. Show both results side by side."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 53,
+   "id": "6f3c5a12-0fb3-46ab-ab3a-8c121d80088f",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "   Original_Salary  MinMaxScaler  StandardScaler\n",
+      "0         0.347826      0.347826   -9.745089e-02\n",
+      "1         0.130435      0.130435   -8.283326e-01\n",
+      "2         0.782609      0.782609    1.364312e+00\n",
+      "3         0.434783      0.434783    1.949018e-01\n",
+      "4         0.376812      0.376812   -3.732632e-16\n"
+     ]
+    }
+   ],
+   "source": [
+    "salary_original = df[[\"Salary\"]]\n",
+    "\n",
+    "#MinMaxScaler\n",
+    "minmax = MinMaxScaler()\n",
+    "salary_minmax = minmax.fit_transform(salary_original)\n",
+    "\n",
+    "#StandardScaler\n",
+    "standard = StandardScaler()\n",
+    "salary_standard = standard.fit_transform(salary_original)\n",
+    "\n",
+    "comparison = pd.DataFrame({\n",
+    "    \"Original_Salary\": df[\"Salary\"],\n",
+    "    \"MinMaxScaler\": salary_minmax.flatten(),\n",
+    "    \"StandardScaler\": salary_standard.flatten()})\n",
+    "print(comparison.head())"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "0ab891f8-210e-4fe4-96d4-f4ec88003a0f",
+   "metadata": {},
+   "source": [
+    "Q7. Build Preprocessing Pipeline Create a pipeline that: Applies encoding to categorical columns Applies scaling to numerical columns Use: ColumnTransformer Pipeline"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 54,
+   "id": "1e3d9b30-2be5-40b8-8ad7-132798eadce3",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "Pipeline(steps=[('preprocessor',\n",
+      "                 ColumnTransformer(transformers=[('num', StandardScaler(),\n",
+      "                                                  ['Age', 'Salary',\n",
+      "                                                   'Hours_Worked_Per_Week',\n",
+      "                                                   'Projects_Completed',\n",
+      "                                                   'Performance_Scorer']),\n",
+      "                                                 ('cat', OneHotEncoder(),\n",
+      "                                                  ['Department', 'Gender',\n",
+      "                                                   'Work_Mode',\n",
+      "                                                   'Location'])]))])\n"
+     ]
+    }
+   ],
+   "source": [
+    "# Numerical columns\n",
+    "num_cols = [\"Age\",\"Salary\",\"Hours_Worked_Per_Week\",\"Projects_Completed\",\"Performance_Scorer\"]\n",
+    "\n",
+    "#Categorical columns\n",
+    "cat_cols = [\"Department\", \"Gender\",\"Work_Mode\",\"Location\"]\n",
+    "#Create transformer\n",
+    "preprocessor = ColumnTransformer([\n",
+    "    (\"num\",StandardScaler(), num_cols),\n",
+    "    (\"cat\",OneHotEncoder(), cat_cols)])\n",
+    "#Create pipeline\n",
+    "pipeline =Pipeline([\n",
+    "    (\"preprocessor\", preprocessor)])\n",
+    "#Display pipeline\n",
+    "print(pipeline)"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "76f4b289-32a4-40c3-89fe-db62707e2d42",
+   "metadata": {},
+   "source": [
+    "Q8. Apply Pipeline Apply the pipeline on the dataset. Display: Transformed dataset Shape of final dataset"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 57,
+   "id": "4b89bf66-1ba4-4425-9441-566f8d95b934",
+   "metadata": {},
+   "outputs": [
+    {
+     "ename": "ValueError",
+     "evalue": "A given column is not a column of the dataframe",
+     "output_type": "error",
+     "traceback": [
+      "\u001b[31m---------------------------------------------------------------------------\u001b[39m",
+      "\u001b[31mKeyError\u001b[39m                                  Traceback (most recent call last)",
+      "\u001b[36mFile \u001b[39m\u001b[32m~\\anaconda3\\Lib\\site-packages\\pandas\\core\\indexes\\base.py:3812\u001b[39m, in \u001b[36mIndex.get_loc\u001b[39m\u001b[34m(self, key)\u001b[39m\n\u001b[32m   3811\u001b[39m \u001b[38;5;28;01mtry\u001b[39;00m:\n\u001b[32m-> \u001b[39m\u001b[32m3812\u001b[39m     \u001b[38;5;28;01mreturn\u001b[39;00m \u001b[38;5;28;43mself\u001b[39;49m\u001b[43m.\u001b[49m\u001b[43m_engine\u001b[49m\u001b[43m.\u001b[49m\u001b[43mget_loc\u001b[49m\u001b[43m(\u001b[49m\u001b[43mcasted_key\u001b[49m\u001b[43m)\u001b[49m\n\u001b[32m   3813\u001b[39m \u001b[38;5;28;01mexcept\u001b[39;00m \u001b[38;5;167;01mKeyError\u001b[39;00m \u001b[38;5;28;01mas\u001b[39;00m err:\n",
+      "\u001b[36mFile \u001b[39m\u001b[32mpandas/_libs/index.pyx:167\u001b[39m, in \u001b[36mpandas._libs.index.IndexEngine.get_loc\u001b[39m\u001b[34m()\u001b[39m\n",
+      "\u001b[36mFile \u001b[39m\u001b[32mpandas/_libs/index.pyx:196\u001b[39m, in \u001b[36mpandas._libs.index.IndexEngine.get_loc\u001b[39m\u001b[34m()\u001b[39m\n",
+      "\u001b[36mFile \u001b[39m\u001b[32mpandas/_libs/hashtable_class_helper.pxi:7088\u001b[39m, in \u001b[36mpandas._libs.hashtable.PyObjectHashTable.get_item\u001b[39m\u001b[34m()\u001b[39m\n",
+      "\u001b[36mFile \u001b[39m\u001b[32mpandas/_libs/hashtable_class_helper.pxi:7096\u001b[39m, in \u001b[36mpandas._libs.hashtable.PyObjectHashTable.get_item\u001b[39m\u001b[34m()\u001b[39m\n",
+      "\u001b[31mKeyError\u001b[39m: 'Performance_Scorer'",
+      "\nThe above exception was the direct cause of the following exception:\n",
+      "\u001b[31mKeyError\u001b[39m                                  Traceback (most recent call last)",
+      "\u001b[36mFile \u001b[39m\u001b[32m~\\anaconda3\\Lib\\site-packages\\sklearn\\utils\\_indexing.py:443\u001b[39m, in \u001b[36m_get_column_indices\u001b[39m\u001b[34m(X, key)\u001b[39m\n\u001b[32m    442\u001b[39m \u001b[38;5;28;01mfor\u001b[39;00m col \u001b[38;5;129;01min\u001b[39;00m columns:\n\u001b[32m--> \u001b[39m\u001b[32m443\u001b[39m     col_idx = \u001b[43mall_columns\u001b[49m\u001b[43m.\u001b[49m\u001b[43mget_loc\u001b[49m\u001b[43m(\u001b[49m\u001b[43mcol\u001b[49m\u001b[43m)\u001b[49m\n\u001b[32m    444\u001b[39m     \u001b[38;5;28;01mif\u001b[39;00m \u001b[38;5;129;01mnot\u001b[39;00m \u001b[38;5;28misinstance\u001b[39m(col_idx, numbers.Integral):\n",
+      "\u001b[36mFile \u001b[39m\u001b[32m~\\anaconda3\\Lib\\site-packages\\pandas\\core\\indexes\\base.py:3819\u001b[39m, in \u001b[36mIndex.get_loc\u001b[39m\u001b[34m(self, key)\u001b[39m\n\u001b[32m   3818\u001b[39m         \u001b[38;5;28;01mraise\u001b[39;00m InvalidIndexError(key)\n\u001b[32m-> \u001b[39m\u001b[32m3819\u001b[39m     \u001b[38;5;28;01mraise\u001b[39;00m \u001b[38;5;167;01mKeyError\u001b[39;00m(key) \u001b[38;5;28;01mfrom\u001b[39;00m\u001b[38;5;250m \u001b[39m\u001b[34;01merr\u001b[39;00m\n\u001b[32m   3820\u001b[39m \u001b[38;5;28;01mexcept\u001b[39;00m \u001b[38;5;167;01mTypeError\u001b[39;00m:\n\u001b[32m   3821\u001b[39m     \u001b[38;5;66;03m# If we have a listlike key, _check_indexing_error will raise\u001b[39;00m\n\u001b[32m   3822\u001b[39m     \u001b[38;5;66;03m#  InvalidIndexError. Otherwise we fall through and re-raise\u001b[39;00m\n\u001b[32m   3823\u001b[39m     \u001b[38;5;66;03m#  the TypeError.\u001b[39;00m\n",
+      "\u001b[31mKeyError\u001b[39m: 'Performance_Scorer'",
+      "\nThe above exception was the direct cause of the following exception:\n",
+      "\u001b[31mValueError\u001b[39m                                Traceback (most recent call last)",
+      "\u001b[36mCell\u001b[39m\u001b[36m \u001b[39m\u001b[32mIn[57]\u001b[39m\u001b[32m, line 2\u001b[39m\n\u001b[32m      1\u001b[39m \u001b[38;5;66;03m# Apply pipeline\u001b[39;00m\n\u001b[32m----> \u001b[39m\u001b[32m2\u001b[39m final_data = \u001b[43mpipeline\u001b[49m\u001b[43m.\u001b[49m\u001b[43mfit_transform\u001b[49m\u001b[43m(\u001b[49m\u001b[43mdf\u001b[49m\u001b[43m)\u001b[49m\n\u001b[32m      3\u001b[39m \u001b[38;5;66;03m# Display transformed dataset shape\u001b[39;00m\n\u001b[32m      4\u001b[39m \u001b[38;5;28mprint\u001b[39m(\u001b[33m\"\u001b[39m\u001b[33mShape of Final Dataset:\u001b[39m\u001b[33m\"\u001b[39m, final_data.shape)\n",
+      "\u001b[36mFile \u001b[39m\u001b[32m~\\anaconda3\\Lib\\site-packages\\sklearn\\base.py:1365\u001b[39m, in \u001b[36m_fit_context.<locals>.decorator.<locals>.wrapper\u001b[39m\u001b[34m(estimator, *args, **kwargs)\u001b[39m\n\u001b[32m   1358\u001b[39m     estimator._validate_params()\n\u001b[32m   1360\u001b[39m \u001b[38;5;28;01mwith\u001b[39;00m config_context(\n\u001b[32m   1361\u001b[39m     skip_parameter_validation=(\n\u001b[32m   1362\u001b[39m         prefer_skip_nested_validation \u001b[38;5;129;01mor\u001b[39;00m global_skip_validation\n\u001b[32m   1363\u001b[39m     )\n\u001b[32m   1364\u001b[39m ):\n\u001b[32m-> \u001b[39m\u001b[32m1365\u001b[39m     \u001b[38;5;28;01mreturn\u001b[39;00m \u001b[43mfit_method\u001b[49m\u001b[43m(\u001b[49m\u001b[43mestimator\u001b[49m\u001b[43m,\u001b[49m\u001b[43m \u001b[49m\u001b[43m*\u001b[49m\u001b[43margs\u001b[49m\u001b[43m,\u001b[49m\u001b[43m \u001b[49m\u001b[43m*\u001b[49m\u001b[43m*\u001b[49m\u001b[43mkwargs\u001b[49m\u001b[43m)\u001b[49m\n",
+      "\u001b[36mFile \u001b[39m\u001b[32m~\\anaconda3\\Lib\\site-packages\\sklearn\\pipeline.py:731\u001b[39m, in \u001b[36mPipeline.fit_transform\u001b[39m\u001b[34m(self, X, y, **params)\u001b[39m\n\u001b[32m    725\u001b[39m last_step_params = \u001b[38;5;28mself\u001b[39m._get_metadata_for_step(\n\u001b[32m    726\u001b[39m     step_idx=\u001b[38;5;28mlen\u001b[39m(\u001b[38;5;28mself\u001b[39m) - \u001b[32m1\u001b[39m,\n\u001b[32m    727\u001b[39m     step_params=routed_params[\u001b[38;5;28mself\u001b[39m.steps[-\u001b[32m1\u001b[39m][\u001b[32m0\u001b[39m]],\n\u001b[32m    728\u001b[39m     all_params=params,\n\u001b[32m    729\u001b[39m )\n\u001b[32m    730\u001b[39m \u001b[38;5;28;01mif\u001b[39;00m \u001b[38;5;28mhasattr\u001b[39m(last_step, \u001b[33m\"\u001b[39m\u001b[33mfit_transform\u001b[39m\u001b[33m\"\u001b[39m):\n\u001b[32m--> \u001b[39m\u001b[32m731\u001b[39m     \u001b[38;5;28;01mreturn\u001b[39;00m \u001b[43mlast_step\u001b[49m\u001b[43m.\u001b[49m\u001b[43mfit_transform\u001b[49m\u001b[43m(\u001b[49m\n\u001b[32m    732\u001b[39m \u001b[43m        \u001b[49m\u001b[43mXt\u001b[49m\u001b[43m,\u001b[49m\u001b[43m \u001b[49m\u001b[43my\u001b[49m\u001b[43m,\u001b[49m\u001b[43m \u001b[49m\u001b[43m*\u001b[49m\u001b[43m*\u001b[49m\u001b[43mlast_step_params\u001b[49m\u001b[43m[\u001b[49m\u001b[33;43m\"\u001b[39;49m\u001b[33;43mfit_transform\u001b[39;49m\u001b[33;43m\"\u001b[39;49m\u001b[43m]\u001b[49m\n\u001b[32m    733\u001b[39m \u001b[43m    \u001b[49m\u001b[43m)\u001b[49m\n\u001b[32m    734\u001b[39m \u001b[38;5;28;01melse\u001b[39;00m:\n\u001b[32m    735\u001b[39m     \u001b[38;5;28;01mreturn\u001b[39;00m last_step.fit(Xt, y, **last_step_params[\u001b[33m\"\u001b[39m\u001b[33mfit\u001b[39m\u001b[33m\"\u001b[39m]).transform(\n\u001b[32m    736\u001b[39m         Xt, **last_step_params[\u001b[33m\"\u001b[39m\u001b[33mtransform\u001b[39m\u001b[33m\"\u001b[39m]\n\u001b[32m    737\u001b[39m     )\n",
+      "\u001b[36mFile \u001b[39m\u001b[32m~\\anaconda3\\Lib\\site-packages\\sklearn\\utils\\_set_output.py:316\u001b[39m, in \u001b[36m_wrap_method_output.<locals>.wrapped\u001b[39m\u001b[34m(self, X, *args, **kwargs)\u001b[39m\n\u001b[32m    314\u001b[39m \u001b[38;5;129m@wraps\u001b[39m(f)\n\u001b[32m    315\u001b[39m \u001b[38;5;28;01mdef\u001b[39;00m\u001b[38;5;250m \u001b[39m\u001b[34mwrapped\u001b[39m(\u001b[38;5;28mself\u001b[39m, X, *args, **kwargs):\n\u001b[32m--> \u001b[39m\u001b[32m316\u001b[39m     data_to_wrap = \u001b[43mf\u001b[49m\u001b[43m(\u001b[49m\u001b[38;5;28;43mself\u001b[39;49m\u001b[43m,\u001b[49m\u001b[43m \u001b[49m\u001b[43mX\u001b[49m\u001b[43m,\u001b[49m\u001b[43m \u001b[49m\u001b[43m*\u001b[49m\u001b[43margs\u001b[49m\u001b[43m,\u001b[49m\u001b[43m \u001b[49m\u001b[43m*\u001b[49m\u001b[43m*\u001b[49m\u001b[43mkwargs\u001b[49m\u001b[43m)\u001b[49m\n\u001b[32m    317\u001b[39m     \u001b[38;5;28;01mif\u001b[39;00m \u001b[38;5;28misinstance\u001b[39m(data_to_wrap, \u001b[38;5;28mtuple\u001b[39m):\n\u001b[32m    318\u001b[39m         \u001b[38;5;66;03m# only wrap the first output for cross decomposition\u001b[39;00m\n\u001b[32m    319\u001b[39m         return_tuple = (\n\u001b[32m    320\u001b[39m             _wrap_data_with_container(method, data_to_wrap[\u001b[32m0\u001b[39m], X, \u001b[38;5;28mself\u001b[39m),\n\u001b[32m    321\u001b[39m             *data_to_wrap[\u001b[32m1\u001b[39m:],\n\u001b[32m    322\u001b[39m         )\n",
+      "\u001b[36mFile \u001b[39m\u001b[32m~\\anaconda3\\Lib\\site-packages\\sklearn\\base.py:1365\u001b[39m, in \u001b[36m_fit_context.<locals>.decorator.<locals>.wrapper\u001b[39m\u001b[34m(estimator, *args, **kwargs)\u001b[39m\n\u001b[32m   1358\u001b[39m     estimator._validate_params()\n\u001b[32m   1360\u001b[39m \u001b[38;5;28;01mwith\u001b[39;00m config_context(\n\u001b[32m   1361\u001b[39m     skip_parameter_validation=(\n\u001b[32m   1362\u001b[39m         prefer_skip_nested_validation \u001b[38;5;129;01mor\u001b[39;00m global_skip_validation\n\u001b[32m   1363\u001b[39m     )\n\u001b[32m   1364\u001b[39m ):\n\u001b[32m-> \u001b[39m\u001b[32m1365\u001b[39m     \u001b[38;5;28;01mreturn\u001b[39;00m \u001b[43mfit_method\u001b[49m\u001b[43m(\u001b[49m\u001b[43mestimator\u001b[49m\u001b[43m,\u001b[49m\u001b[43m \u001b[49m\u001b[43m*\u001b[49m\u001b[43margs\u001b[49m\u001b[43m,\u001b[49m\u001b[43m \u001b[49m\u001b[43m*\u001b[49m\u001b[43m*\u001b[49m\u001b[43mkwargs\u001b[49m\u001b[43m)\u001b[49m\n",
+      "\u001b[36mFile \u001b[39m\u001b[32m~\\anaconda3\\Lib\\site-packages\\sklearn\\compose\\_column_transformer.py:988\u001b[39m, in \u001b[36mColumnTransformer.fit_transform\u001b[39m\u001b[34m(self, X, y, **params)\u001b[39m\n\u001b[32m    985\u001b[39m \u001b[38;5;28mself\u001b[39m._validate_transformers()\n\u001b[32m    986\u001b[39m n_samples = _num_samples(X)\n\u001b[32m--> \u001b[39m\u001b[32m988\u001b[39m \u001b[38;5;28;43mself\u001b[39;49m\u001b[43m.\u001b[49m\u001b[43m_validate_column_callables\u001b[49m\u001b[43m(\u001b[49m\u001b[43mX\u001b[49m\u001b[43m)\u001b[49m\n\u001b[32m    989\u001b[39m \u001b[38;5;28mself\u001b[39m._validate_remainder(X)\n\u001b[32m    991\u001b[39m \u001b[38;5;28;01mif\u001b[39;00m _routing_enabled():\n",
+      "\u001b[36mFile \u001b[39m\u001b[32m~\\anaconda3\\Lib\\site-packages\\sklearn\\compose\\_column_transformer.py:541\u001b[39m, in \u001b[36mColumnTransformer._validate_column_callables\u001b[39m\u001b[34m(self, X)\u001b[39m\n\u001b[32m    539\u001b[39m         columns = columns(X)\n\u001b[32m    540\u001b[39m     all_columns.append(columns)\n\u001b[32m--> \u001b[39m\u001b[32m541\u001b[39m     transformer_to_input_indices[name] = \u001b[43m_get_column_indices\u001b[49m\u001b[43m(\u001b[49m\u001b[43mX\u001b[49m\u001b[43m,\u001b[49m\u001b[43m \u001b[49m\u001b[43mcolumns\u001b[49m\u001b[43m)\u001b[49m\n\u001b[32m    543\u001b[39m \u001b[38;5;28mself\u001b[39m._columns = all_columns\n\u001b[32m    544\u001b[39m \u001b[38;5;28mself\u001b[39m._transformer_to_input_indices = transformer_to_input_indices\n",
+      "\u001b[36mFile \u001b[39m\u001b[32m~\\anaconda3\\Lib\\site-packages\\sklearn\\utils\\_indexing.py:451\u001b[39m, in \u001b[36m_get_column_indices\u001b[39m\u001b[34m(X, key)\u001b[39m\n\u001b[32m    448\u001b[39m         column_indices.append(col_idx)\n\u001b[32m    450\u001b[39m \u001b[38;5;28;01mexcept\u001b[39;00m \u001b[38;5;167;01mKeyError\u001b[39;00m \u001b[38;5;28;01mas\u001b[39;00m e:\n\u001b[32m--> \u001b[39m\u001b[32m451\u001b[39m     \u001b[38;5;28;01mraise\u001b[39;00m \u001b[38;5;167;01mValueError\u001b[39;00m(\u001b[33m\"\u001b[39m\u001b[33mA given column is not a column of the dataframe\u001b[39m\u001b[33m\"\u001b[39m) \u001b[38;5;28;01mfrom\u001b[39;00m\u001b[38;5;250m \u001b[39m\u001b[34;01me\u001b[39;00m\n\u001b[32m    453\u001b[39m \u001b[38;5;28;01mreturn\u001b[39;00m column_indices\n",
+      "\u001b[31mValueError\u001b[39m: A given column is not a column of the dataframe"
+     ]
+    }
+   ],
+   "source": [
+    "# Apply pipeline\n",
+    "final_data = pipeline.fit_transform(df)\n",
+    "# Display transformed dataset shape\n",
+    "print(\"Shape of Final Dataset:\", final_data.shape)\n",
+    "# Display transformed dataset\n",
+    "print(final_data)"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "59fdc6a5-47cb-484d-8f7c-1a9b10d5a3e8",
+   "metadata": {},
+   "source": [
+    "Why is scaling important in Python?"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "0da7c7a9-f69f-499e-8141-4a961d6c5517",
+   "metadata": {},
+   "source": [
+    " Scaling is a robust preprocessing technique used to transform data features based on their quantiles. It maps the data to a uniform or normal distribution, making it particularly effective for handling skewed data and outliers. This transformation ensures that the most frequent values are spread out, while extreme values are compressed, making it suitable for datasets with varying scales or distributions."
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "d8fd65c1-729f-4a85-ae7a-d0fae0693ce5",
+   "metadata": {},
+   "source": [
+    "Why do we convert categorical data into numerical form?"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "fd7329cb-3b74-4fc7-896d-008b5319de93",
+   "metadata": {},
+   "source": [
+    "Categorical data is converted to numerical data to ensure compatibility with algorithms, enable mathematical operations, improve model performance, and enhance interpretability.\n",
+    "Algorithm Compatibility\n",
+    "Most machine learning algorithms, such as linear regression, logistic regression, support vector machines, and neural networks, are designed to work with numerical inputs. They cannot directly process text labels or categories, so converting categorical data into numbers is essential for these models to function correctly."
+   ]
+  }
+ ],
+ "metadata": {
+  "kernelspec": {
+   "display_name": "Python 3 (ipykernel)",
+   "language": "python",
+   "name": "python3"
+  },
+  "language_info": {
+   "codemirror_mode": {
+    "name": "ipython",
+    "version": 3
+   },
+   "file_extension": ".py",
+   "mimetype": "text/x-python",
+   "name": "python",
+   "nbconvert_exporter": "python",
+   "pygments_lexer": "ipython3",
+   "version": "3.13.9"
+  }
+ },
+ "nbformat": 4,
+ "nbformat_minor": 5
+}
